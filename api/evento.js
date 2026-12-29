@@ -7,6 +7,8 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end();
   const o = req.headers.origin;
   try { if (o && new URL(o).host !== req.headers.host) return res.status(403).end(); } catch { return res.status(403).end(); }
+  // robôs (prévia da Vercel, buscadores) não são visitas; "Cubot" é marca de celular
+  if (/(?<!cu)bot|headless|vercel|crawl|spider|lighthouse|screenshot/i.test(req.headers['user-agent'] || '')) return res.status(204).end();
   const e = corpo(req), id = String(e.id || '');
   if (!/^[a-f0-9-]{16,40}$/.test(id) || !pronto()) return res.status(204).end();
   const { dia, hora } = agora(), D = 'cm:d:' + dia, soma = (campo, n = 1) => ['HINCRBY', D, campo, n], c = [];
