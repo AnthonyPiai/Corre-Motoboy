@@ -85,6 +85,20 @@ button.alt{background:#eee7e6;color:var(--ink)}
 </style>
 </head>
 <body>
+<script>
+/* contagem anônima de visitas e partidas: sem nome, sem e-mail, sem cookie */
+const medir=(()=>{const g=k=>{try{return localStorage.getItem(k)}catch{return null}};if(g('cm-dono'))return()=>{};
+  let id=g('cm-id'),novo=!id;if(novo){id=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('cm-id',id)}catch{}}
+  const manda=(t,x={})=>{try{const b=JSON.stringify({t,id,...x});if(!navigator.sendBeacon||!navigator.sendBeacon('/api/evento',b))fetch('/api/evento',{method:'POST',body:b,keepalive:true}).catch(()=>{})}catch{}};
+  const de=((new URLSearchParams(location.search).get('utm_source')||'')+' '+document.referrer+' '+navigator.userAgent).toLowerCase();
+  let host='';try{host=document.referrer&&new URL(document.referrer).host}catch{}
+  const o=/instagram/.test(de)?'instagram':/tiktok|musical_ly/.test(de)?'tiktok':/whatsapp|wa\.me/.test(de)?'whatsapp':/youtu/.test(de)?'youtube':/facebook|fban|fbav/.test(de)?'facebook':/google\./.test(host)?'google':host&&host!==location.host?'outros':'direto';
+  manda('visita',{novo,o,cel:matchMedia('(pointer:coarse)').matches});
+  let ini=document.hidden?0:Date.now();const tempo=sai=>{if(ini)manda('tempo',{s:Math.round((Date.now()-ini)/1000),sai});ini=sai?0:Date.now()};
+  setInterval(()=>{if(!document.hidden)tempo(false)},60000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)tempo(true);else ini=Date.now()});
+  return manda})();
+</script>
 <canvas id="cv" aria-label="Rua vista de trás da moto"></canvas>
 
 <div id="hud" hidden>
@@ -687,7 +701,7 @@ function finish(how){
   if(ok){pay=o.pay*(late?.5:1);tip=late?0:o.pay*.6*(o.integ/100)*clamp(.4+o.left/o.time*2,0,1);ds=late?-.5:o.integ>60?.3:-.1;
     [523,659,784,1046].forEach((f,i)=>tone(f,.2,'triangle',.1,i*.09))}else ds=-1;
   const got=Math.max(pay+tip+o.bonus-o.fines,-run.cash);
-  run.cash+=got;run.total+=Math.max(0,got);run.stars=Math.min(5,run.stars+ds);if(ok)run.done++;
+  run.cash+=got;run.total+=Math.max(0,got);run.stars=Math.min(5,run.stars+ds);if(ok){run.done++;medir('entrega')}
   if(run.stars<3)return gameOver('Bloqueado no aplicativo','Sua nota caiu abaixo de 3. Atraso e pedido estragado derrubam a avaliação.');
   const head=ok?[late?'Chegou atrasado':o.integ>85&&o.left/o.time>.15?'Entrega perfeita':'Pedido entregue',late?'O cliente já estava na calçada de braço cruzado.':o.integ>60?'"Chegou quentinho, valeu chefe!"':'"Veio meio amassado, hein..."']:how==='spill'?['O pedido virou vitamina','Muita pancada no baú. Pedido cancelado.']:['Pedido cancelado','O cliente cansou de esperar.'];
   run.k++;o={...newOrder(),last:{ok,head,pay,tip,bonus:o.bonus,fines:o.fines}};
@@ -707,7 +721,7 @@ $('ups').addEventListener('click',e=>{const k=e.target.dataset?.u;if(!k)return;
   else{const u=UPS.find(u=>u.k===k),c=u.c*(run.up[k]+1);if(run.cash<c)return;run.cash-=c;run.up[k]++}
   tone(300,.1,'square',.05);tone(500,.12,'square',.05,.1);store.set('motoboy-turno',{run,o});shop()});
 
-function gameOver(t,x){mode='over';store.set('motoboy-turno',null);const best=store.get('motoboy-recorde')||0,rec=run.total>best;if(rec)store.set('motoboy-recorde',run.total);
+function gameOver(t,x){mode='over';medir('fim',{g:run.total});store.set('motoboy-turno',null);const best=store.get('motoboy-recorde')||0,rec=run.total>best;if(rec)store.set('motoboy-recorde',run.total);
   $('ovTitle').textContent=t;$('ovText').textContent=x;
   $('ovSum').innerHTML=[['Entregas feitas',run.done],['Ganho no turno',brl(run.total)],[rec?'Recorde novo':'Recorde',brl(Math.max(best,run.total))]].map(c=>`<div>${c[0]}<span class="num">${c[1]}</span></div>`).join('');show()}
 function show(){clearKeys();for(const[i,m]of[['menu','menu'],['shop','shop'],['over','over'],['pause','pause']])$(i).hidden=mode!==m;$('hud').hidden=!(mode==='ride'||mode==='pause');
@@ -717,7 +731,7 @@ function show(){clearKeys();for(const[i,m]of[['menu','menu'],['shop','shop'],['o
 function setPause(p){mode=p?'pause':'ride';show()}
 function setMute(m){mute=m;store.set('motoboy-mudo',m);$('bMute').textContent=m?'Som desligado':'Som ligado'}
 function toMenu(){mode='menu';T=THEMES[0];reset();world(3500,2);P.z=30;show()}
-const fresh=()=>{audio();run=newRun();o=newOrder();store.set('motoboy-turno',null);begin()};
+const fresh=()=>{audio();run=newRun();o=newOrder();store.set('motoboy-turno',null);begin();medir('turno')};
 $('bNew').onclick=$('bAgain').onclick=fresh;
 $('bCont').onclick=()=>{const s=store.get('motoboy-turno');if(!s)return;audio();({run,o}=s);mode='shop';shop();show()};
 $('bGo').onclick=()=>{audio();begin()};

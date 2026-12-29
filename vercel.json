@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "(painel-corre-motoboy|corre-motoboy-painel)\\.vercel\\.app" }],
+      "destination": "/painel",
+      "permanent": false
+    }
+  ]
+}
